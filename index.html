@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maliwaves</title>
+<style>
+body{margin:0;background:white;color:#111;font-family:Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;border-bottom:1px solid #eee;position:relative}
+.logo{font-weight:900;font-size:20px} .logo span{color:#00c853}
+.topbtn{padding:7px 12px;border-radius:20px;border:1px solid #ddd;background:white;cursor:pointer;font-weight:bold}
+.plusBtn{background:#00c853;color:white;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
+.minusBtn{background:#e91e63;color:white;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
+.modeBtn{background:#111;color:white;border:none;padding:7px 10px;border-radius:20px;font-weight:bold;cursor:pointer;font-size:14px}
+.profileBtn{background:#00c853;color:white;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer;font-size:14px}
+.main{padding:10px 15px}
+.rateRow{display:flex;justify-content:space-between;align-items:center;margin:10px 0;font-size:14px}
+.timeBtns{display:flex;gap:6px}
+.timeBtns button{padding:6px 12px;border-radius:15px;border:1px solid #ddd;background:white;cursor:pointer}
+.timeBtns button.active{background:#111;color:white}
+.chartWrap{border:1px solid #eee;border-radius:12px;overflow:hidden;position:relative}
+canvas{width:100%;height:280px;display:block;background:white}
+.tradePopup{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:16px 22px;border-radius:14px;font-weight:900;font-size:18px;text-align:center;display:none;z-index:10;box-shadow:0 5px 20px rgba(0,0,0,0.3);min-width:220px}
+.bottom{padding:15px;text-align:center}
+.bigBtn{width:100%;max-width:420px;padding:15px;background:#00c853;color:white;border:none;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer}
+.profileDropdown{position:absolute;top:55px;right:10px;background:white;border:1px solid #ddd;border-radius:12px;padding:15px;width:260px;box-shadow:0 5px 20px rgba(0,0,0,0.15);display:none;z-index:100;color:#111}
+.actionBtn{flex:1;padding:10px;border:none;border-radius:10px;font-weight:bold;cursor:pointer;color:white}
+input,select{width:100%;padding:11px;margin-bottom:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;background:white;color:#111}
+.accToggle{display:flex;gap:6px;background:#f1f1f1;padding:4px;border-radius:20px}
+.accToggle button{padding:7px 14px;border:none;border-radius:15px;cursor:pointer;font-weight:bold;background:transparent;color:#111}
+.accToggle button.active{background:#111;color:white}
+.tradeBox{border:1px solid #eee;border-radius:12px;padding:15px;margin:10px 15px;background:#fafafa}
+.balanceSmall{position:absolute;top:52px;right:12px;background:white;border:1px solid #ddd;border-radius:20px;padding:4px 10px;display:flex;gap:6px;align-items:center;font-size:12px;z-index:90;box-shadow:0 2px 8px rgba(0,0,0,0.08);color:#111}
+body.dark{background:#0f0f0f;color:white}
+body.dark header{background:#0f0f0f;border-color:#222}
+body.dark .topbtn{background:#222;color:white;border-color:#333}
+body.dark .timeBtns button{background:#222;color:white;border-color:#333}
+body.dark .timeBtns button.active{background:white;color:black}
+body.dark .chartWrap{border-color:#222}
+body.dark canvas{background:#0f0f0f}
+body.dark .tradeBox{background:#1a1a1a;border-color:#222}
+body.dark .balanceSmall{background:#1a1a1a;border-color:#333;color:white}
+body.dark .accToggle{background:#222}
+body.dark .accToggle button{color:white}
+body.dark .accToggle button.active{background:white;color:black}
+body.dark .modeBtn{background:white;color:black}
+body.dark input, body.dark select{background:#222;color:white;border-color:#333}
+body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Mali<span>waves</span></div>
+  <div style="display:flex;gap:6px;align-items:center;position:relative;">
+    <button class="modeBtn" id="modeBtn" onclick="toggleMode()">🌙</button>
+    <button class="plusBtn" onclick="openDeposit()">+ Deposit</button>
+    <button class="minusBtn" onclick="openWithdraw()">- Withdraw</button>
+    <button class="topbtn" id="signInBtn" onclick="openLogin()">Sign in</button>
+    <button class="profileBtn" id="profileBtn" onclick="toggleProfile()">👤 Account ▼</button>
+    <div id="profileDropdown" class="profileDropdown">
+      <h3 style="margin:0;">👤 Client Acc Info</h3>
+      <p id="profileEmpty" style="color:#666;font-size:13px;">Not logged in.<br>Please create account or sign in.</p>
+      <div id="profileContent" style="display:none;">
+        <p style="margin:8px 0;color:#555;font-size:14px;">Username: <b id="profileUsername">-</b><br>Contact: <span id="profileContact">-</span><br>Demo: <b id="profileDemoBalance">KES 10,000.00</b><br>Real: <b id="profileRealBalance">KES 0.00</b></p>
+        <div style="display:flex;gap:8px;">
+          <button class="actionBtn" style="background:#00c853;" onclick="openDeposit()">Deposit</button>
+          <button class="actionBtn" style="background:#e91e63;" onclick="openWithdraw()">Withdraw</button>
+        </div>
+        <button onclick="resetDemo()" style="width:100%;margin-top:8px;padding:8px;background:#f1f1f1;border:none;border-radius:8px;cursor:pointer;">Reset Demo to KES 10,000</button>
+        <button onclick="logout()" style="width:100%;margin-top:8px;padding:8px;background:#111;color:white;border:none;border-radius:8px;cursor:pointer;">Log Out</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="balanceSmall">
+  <span style="color:#666;">Balance</span>
+  <b id="balanceText" style="font-size:12px;">KES 10,000.00</b>
+  <span id="accLabel" style="font-size:11px;background:#00c853;color:white;padding:2px 7px;border-radius:10px;font-weight:bold;">DEMO</span>
+</div>
+
+<div class="main">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:28px;">
+    <div class="accToggle">
+      <button id="demoBtn" class="active" onclick="switchAccount('demo')">Demo Acc</button>
+      <button id="realBtn" onclick="switchAccount('real')">Real Acc</button>
+    </div>
+  </div>
+  <div id="welcomeText" style="font-size:13px;color:#666;margin-top:6px;"></div>
+  <div class="rateRow">
+    <div class="timeBtns">
+      <button id="btn30s" class="active" onclick="changeTime('30s','btn30s')">30s</button>
+      <button id="btn1m" onclick="changeTime('1m','btn1m')">1m</button>
+      <button id="btn2m" onclick="changeTime('2m','btn2m')">2m</button>
+      <button id="btn5m" onclick="changeTime('5m','btn5m')">5m</button>
+    </div>
+    <div>Rate: <b id="rateText" style="color:#e91e63;">-0.6134</b></div>
+  </div>
+
+  <!-- CHART + WIN/LOSS POPUP IN MIDDLE OF WAVES -->
+  <div class="chartWrap">
+    <canvas id="chart"></canvas>
+    <div id="tradePopup" class="tradePopup"></div>
+  </div>
+  <p style="font-size:13px;color:#666;">Volatility 100 (1s) Index</p>
+</div>
+
+<div class="tradeBox">
+  <label style="font-size:13px;">Stake Amount (KES)</label>
+  <input id="stakeAmount" type="number" value="100" placeholder="e.g. 100">
+  <div style="display:flex;gap:10px;">
+    <button onclick="placeTrade('BUY')" style="flex:1;padding:14px;background:#00c853;color:white;border:none;border-radius:10px;font-weight:bold;font-size:16px;">▲ BUY</button>
+    <button onclick="placeTrade('SELL')" style="flex:1;padding:14px;background:#e91e63;color:white;border:none;border-radius:10px;font-weight:bold;font-size:16px;">▼ SELL</button>
+  </div>
+  <p id="tradeResult" style="font-weight:bold;text-align:center;"></p>
+</div>
+
+<div class="bottom" id="bottomSignup">
+  <button class="bigBtn" onclick="openSignup()">Create free account →</button>
+  <p style="font-size:14px;">Already have an account? <a href="#" onclick="openLogin();return false;" style="color:#00c853;font-weight:bold;">Sign in</a></p>
+</div>
+
+<div id="signupModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;">
+  <div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;">
+    <h2 style="margin:0;">Create Account</h2>
+    <p style="font-size:13px;color:#666;">Join Maliwaves - Demo starts with KES 10,000</p>
+    <div style="display:flex;gap:10px;margin-bottom:15px;">
+      <button onclick="useEmail()" id="emailBtn" style="flex:1;padding:9px;background:#111;color:white;border:none;border-radius:8px;">Email</button>
+      <button onclick="usePhone()" id="phoneBtn" style="flex:1;padding:9px;background:#eee;border:none;border-radius:8px;">Phone Number</button>
+    </div>
+    <input id="contactInput" placeholder="Enter your email" type="email">
+    <input id="usernameInput" placeholder="Choose username e.g. kelvin254">
+    <input id="passwordInput" oninput="checkPassword()" placeholder="Create strong password" type="password">
+    <div style="height:6px;background:#eee;border-radius:5px;margin-top:10px;"><div id="strengthFill" style="height:100%;width:0%;background:red;border-radius:5px;"></div></div>
+    <p id="strengthText" style="font-size:12px;color:#666;">Use 8+ characters, capital, number & symbol</p>
+    <button onclick="createAccount()" style="width:100%;padding:12px;background:#00c853;color:white;border:none;border-radius:10px;font-weight:bold;margin-top:5px;">Create Account</button>
+    <button onclick="closeSignup()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button>
+    <p style="text-align:center;font-size:13px;">Already have account? <a href="#" onclick="closeSignup();openLogin();return false;" style="color:#00c853;font-weight:bold;">Sign in</a></p>
+  </div>
+</div>
+
+<div id="loginModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;">
+  <div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;">
+    <h2 style="margin:0;">Sign In</h2>
+    <p style="font-size:13px;color:#666;">Welcome back to Maliwaves</p>
+    <div style="display:flex;gap:10px;margin-bottom:15px;">
+      <button onclick="loginUseEmail()" id="loginEmailBtn" style="flex:1;padding:9px;background:#111;color:white;border:none;border-radius:8px;">Email</button>
+      <button onclick="loginUsePhone()" id="loginPhoneBtn" style="flex:1;padding:9px;background:#eee;border:none;border-radius:8px;">Phone Number</button>
+    </div>
+    <input id="loginContact" placeholder="Enter your email" type="email">
+    <input id="loginPassword" placeholder="Enter your password" type="password">
+    <button onclick="doLogin()" style="width:100%;padding:12px;background:#00c853;color:white;border:none;border-radius:10px;font-weight:bold;">Log In</button>
+    <button onclick="closeLogin()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button>
+    <p style="text-align:center;font-size:13px;">No account? <a href="#" onclick="closeLogin();openSignup();return false;" style="color:#00c853;font-weight:bold;">Create free account</a></p>
+  </div>
+</div>
+
+<div id="depositModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;">
+  <div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:320px;color:black;">
+    <h3>+ Deposit (KES) - Real Acc</h3>
+    <p>Real Balance: <b id="depBalance">KES 0.00</b></p>
+    <input id="depositAmount" type="number" placeholder="Enter amount in KES e.g. 500">
+    <button onclick="doDeposit()" style="width:100%;padding:12px;background:#00c853;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Deposit</button>
+    <button onclick="closeDeposit()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button>
+  </div>
+</div>
+
+<div id="withdrawModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;">
+  <div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:320px;color:black;">
+    <h3>- Withdraw (KES) - Real Acc</h3>
+    <p>Real Balance: <b id="withBalance">KES 0.00</b></p>
+    <input id="withdrawAmount" type="number" placeholder="Enter amount in KES">
+    <button onclick="doWithdraw()" style="width:100%;padding:12px;background:#e91e63;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Withdraw</button>
+    <button onclick="closeWithdraw()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button>
+  </div>
+</div>
+
+<script>
+let demoBalance = 10000;
+let realBalance = 0;
+let currentAccount = 'demo';
+let currentUser = "";
+let savedUser = null;
+let wavePoints = [];
+let lastY = 140;
+let isDark = false;
+
+function toggleMode(){
+  isDark = !isDark;
+  document.body.classList.toggle('dark', isDark);
+  document.getElementById('modeBtn').innerText = isDark ? '☀️' : '🌙';
+}
+function fmt(n){ return 'KES ' + n.toLocaleString('en-KE',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function getBalance(){ return currentAccount==='demo'? demoBalance : realBalance; }
+function setBalance(v){ if(currentAccount==='demo') demoBalance=v; else realBalance=v; }
+function toggleProfile(){
+  let d=document.getElementById('profileDropdown');
+  d.style.display = d.style.display==='block' ? 'none' : 'block';
+}
+function openSignup(){document.getElementById('signupModal').style.display='flex'; document.getElementById('profileDropdown').style.display='none';}
+function closeSignup(){document.getElementById('signupModal').style.display='none';}
+function openLogin(){
+  document.getElementById('profileDropdown').style.display='none';
+  if(currentUser){ alert('Already logged in as '+currentUser); return; }
+  document.getElementById('loginModal').style.display='flex';
+}
+function closeLogin(){document.getElementById('loginModal').style.display='none';}
+function loginUseEmail(){
+  let i=document.getElementById('loginContact'); i.type='email'; i.placeholder='Enter your email';
+  document.getElementById('loginEmailBtn').style.background='#111'; document.getElementById('loginEmailBtn').style.color='white';
+  document.getElementById('loginPhoneBtn').style.background='#eee'; document.getElementById('loginPhoneBtn').style.color='black';
+}
+function loginUsePhone(){
+  let i=document.getElementById('loginContact'); i.type='tel'; i.placeholder='e.g. 0712 345 678';
+  document.getElementById('loginPhoneBtn').style.background='#111'; document.getElementById('loginPhoneBtn').style.color='white';
+  document.getElementById('loginEmailBtn').style.background='#eee'; document.getElementById('loginEmailBtn').style.color='black';
+}
+function doLogin(){
+  let c=document.getElementById('loginContact').value.trim();
+  let p=document.getElementById('loginPassword').value;
+  if(!c || !p){alert('Please enter email/phone and password');return;}
+  if(!savedUser){ alert('No account found. Please create free account first.'); closeLogin(); openSignup(); return; }
+  if(c !== savedUser.contact){ alert('No account with this email/phone. Check and try again.'); return; }
+  if(p !== savedUser.password){ alert('Wrong password. Try again.'); return; }
+  loginSuccess(savedUser);
+  closeLogin();
+  alert('Welcome back '+savedUser.username+'! Logged in successfully.');
+}
+function loginSuccess(user){
+  currentUser=user.username;
+  document.getElementById('signInBtn').innerText='Hi, '+user.username;
+  document.getElementById('welcomeText').innerText='Welcome back, '+user.username+' 👋';
+  document.getElementById('profileUsername').innerText=user.username;
+  document.getElementById('profileContact').innerText=user.contact;
+  document.getElementById('profileEmpty').style.display='none';
+  document.getElementById('profileContent').style.display='block';
+  document.getElementById('bottomSignup').style.display='none';
+  updateBalance();
+}
+function logout(){
+  currentUser="";
+  document.getElementById('signInBtn').innerText='Sign in';
+  document.getElementById('welcomeText').innerText='';
+  document.getElementById('profileEmpty').style.display='block';
+  document.getElementById('profileContent').style.display='none';
+  document.getElementById('profileDropdown').style.display='none';
+  document.getElementById('bottomSignup').style.display='block';
+  alert('Logged out. See you again!');
+}
+function useEmail(){
+  let i=document.getElementById('contactInput'); i.type='email'; i.placeholder='Enter your email';
+  document.getElementById('emailBtn').style.background='#111'; document.getElementById('emailBtn').style.color='white';
+  document.getElementById('phoneBtn').style.background='#eee'; document.getElementById('phoneBtn').style.color='black';
+}
+function usePhone(){
+  let i=document.getElementById('contactInput'); i.type='tel'; i.placeholder='e.g. 0712 345 678';
+  document.getElementById('phoneBtn').style.background='#111'; document.getElementById('phoneBtn').style.color='white';
+  document.getElementById('emailBtn').style.background='#eee'; document.getElementById('emailBtn').style.color='black';
+}
+function checkPassword(){
+  let p=document.getElementById('passwordInput').value; let s=0;
+  if(p.length>=8)s+=25; if(/[A-Z]/.test(p))s+=25; if(/[0-9]/.test(p))s+=25; if(/[^A-Za-z0-9]/.test(p))s+=25;
+  let f=document.getElementById('strengthFill'); f.style.width=s+'%';
+  f.style.background=s<50?'red':s<75?'orange':'green';
+  document.getElementById('strengthText').innerText=s<50?'Weak password':s<75?'Good - add symbol / capital':'Strong password ✓';
+}
+function createAccount(){
+  let c=document.getElementById('contactInput').value.trim();
+  let u=document.getElementById('usernameInput').value.trim();
+  let p=document.getElementById('passwordInput').value;
+  if(!c){alert('Please enter email or phone');return;}
+  if(!u){alert('Please choose a username');return;}
+  if(p.length<8){alert('Password must be 8+ characters');return;}
+  savedUser={contact:c, username:u, password:p};
+  loginSuccess(savedUser);
+  closeSignup();
+  alert('Account created successfully!\nWelcome '+u+' to Maliwaves\nDemo Balance: KES 10,000');
+}
+function updateBalance(){
+  document.getElementById('balanceText').innerText=fmt(getBalance());
+  document.getElementById('profileDemoBalance').innerText=fmt(demoBalance);
+  document.getElementById('profileRealBalance').innerText=fmt(realBalance);
+  document.getElementById('depBalance').innerText=fmt(realBalance);
+  document.getElementById('withBalance').innerText=fmt(realBalance);
+  document.getElementById('accLabel').innerText=currentAccount.toUpperCase();
+  document.getElementById('accLabel').style.background = currentAccount==='demo' ? '#00c853' : '#111';
+}
+function resetDemo(){ demoBalance=10000; updateBalance(); alert('Demo reset to KES 10,000'); }
+function switchAccount(type){
+  currentAccount=type;
+  document.getElementById('demoBtn').classList.toggle('active', type==='demo');
+  document.getElementById('realBtn').classList.toggle('active', type==='real');
+  updateBalance();
+}
+function openDeposit(){
+  document.getElementById('profileDropdown').style.display='none';
+  if(!currentUser){alert('Please create account first'); openSignup(); return;}
+  switchAccount('real'); updateBalance(); document.getElementById('depositModal').style.display='flex';
+}
+function closeDeposit(){document.getElementById('depositModal').style.display='none';}
+function doDeposit(){
+  let amt=parseFloat(document.getElementById('depositAmount').value);
+  if(!amt || amt<=0){alert('Enter valid amount in KES');return;}
+  realBalance+=amt; updateBalance(); closeDeposit();
+  alert('Deposit successful! +'+fmt(amt)+'\nReal Balance: '+fmt(realBalance));
+}
+function openWithdraw(){
+  document.getElementById('profileDropdown').style.display='none';
+  if(!currentUser){alert('Please create account first'); openSignup(); return;}
+  switchAccount('real'); updateBalance(); document.getElementById('withdrawModal').style.display='flex';
+}
+function closeWithdraw(){document.getElementById('withdrawModal').style.display='none';}
+function doWithdraw(){
+  let amt=parseFloat(document.getElementById('withdrawAmount').value);
+  if(!amt || amt<=0){alert('Enter valid amount in KES');return;}
+  if(amt>realBalance){alert('Not enough Real balance');return;}
+  realBalance-=amt; updateBalance(); closeWithdraw();
+  alert('Withdraw successful! -'+fmt(amt)+'\nReal Balance: '+fmt(realBalance));
+}
+function showTradePopup(win, dir, amount){
+  let pop=document.getElementById('tradePopup');
+  if(win){
+    pop.style.background='#00c853'; pop.style.color='white';
+    pop.innerHTML='✅ WIN!<br>'+dir+'<br>+'+fmt(amount)+'<br><span style="font-size:12px;font-weight:normal;">Profit • '+currentAccount.toUpperCase()+'</span>';
+  } else {
+    pop.style.background='#e91e63'; pop.style.color='white';
+    pop.innerHTML='❌ LOSS!<br>'+dir+'<br>-'+fmt(amount)+'<br><span style="font-size:12px;font-weight:normal;">Loss • '+currentAccount.toUpperCase()+'</span>';
+  }
+  pop.style.display='block';
+  clearTimeout(pop._t);
+  pop._t=setTimeout(()=>{ pop.style.display='none'; }, 3500);
+}
+function placeTrade(dir){
+  let stake=parseFloat(document.getElementById('stakeAmount').value);
+  if(!stake || stake<=0){alert('Enter stake in KES');return;}
+  if(stake>getBalance()){alert('Not enough balance in '+currentAccount+' account. Balance: '+fmt(getBalance()));return;}
+  let win = Math.random()>0.5;
+  let profit = Math.round(stake*0.9);
+  let resultEl=document.getElementById('tradeResult');
+  if(win){
+    setBalance(getBalance()+profit);
+    resultEl.style.color='#00c853';
+    resultEl.innerText='✅ WIN! '+dir+' - You won +'+fmt(profit)+' on '+currentAccount.toUpperCase();
+    showTradePopup(true, dir, profit);
+  } else {
+    setBalance(getBalance()-stake);
+    resultEl.style.color='#e91e63';
+    resultEl.innerText='❌ LOSS! '+dir+' - You lost -'+fmt(stake)+' on '+currentAccount.toUpperCase();
+    showTradePopup(false, dir, stake);
+  }
+  updateBalance();
+}
+function changeTime(t,btnId){
+  document.querySelectorAll('.timeBtns button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(btnId).classList.add('active');
+  let newRate=(Math.random()*2-1).toFixed(4);
+  let r=document.getElementById('rateText');
+  r.innerText=newRate; r.style.color=parseFloat(newRate)>=0?'#00c853':'#e91e63';
+}
+function initWave(){
+  let c=document.getElementById('chart'); wavePoints=[];
+  for(let x=0;x<=c.offsetWidth;x+=4){ wavePoints.push(140 + Math.sin(x/10)*115); }
+}
+function drawChart(){
+  let c=document.getElementById('chart'); let ctx=c.getContext('2d');
+  c.width=c.offsetWidth; c.height=280;
+  let mid = c.height/2;
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.fillStyle = isDark ? '#0f0f0f' : 'white';
+  ctx.fillRect(0,0,c.width,c.height);
+  ctx.strokeStyle = isDark ? '#222' : '#f5f5f5'; ctx.lineWidth=1;
+  for(let y=0;y<c.height;y+=35){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke();}
+  ctx.strokeStyle='#999'; ctx.setLineDash([6,4]); ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(c.width,mid); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font='11px Arial'; ctx.fillStyle='#888';
+  let scales=[['+1.50',20],['+0.75',mid-52],['0.00',mid],['-0.75',mid+52],['-1.50',c.height-20]];
+  scales.forEach(s=>{ ctx.fillText(s[0], 6, s[1]); });
+  wavePoints.shift();
+  lastY += (Math.random()-0.48)*85;
+  if(lastY<5) lastY=5; if(lastY>c.height-5) lastY=c.height-5;
+  lastY = lastY*0.75 + mid*0.25 + (Math.random()-0.5)*45;
+  if(lastY<5) lastY=5; if(lastY>c.height-5) lastY=c.height-5;
+  wavePoints.push(lastY);
+  ctx.lineWidth=2.6;
+  for(let i=1;i<wavePoints.length;i++){
+    let x1=(i-1)*4, y1=wavePoints[i-1], x2=i*4, y2=wavePoints[i];
+    let avgY=(y1+y2)/2;
+    ctx.strokeStyle = avgY < mid ? '#00c853' : '#e91e63';
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  }
+  let lastX=(wavePoints.length-1)*4, lastY2=wavePoints[wavePoints.length-1];
+  let isUp = lastY2 < mid;
+  let col = isUp ? '#00c853' : '#e91e63';
+  let rate = ((mid - lastY2)/mid * 1.5).toFixed(4);
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(lastX,lastY2,5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='white'; ctx.beginPath(); ctx.arc(lastX,lastY2,2,0,Math.PI*2); ctx.fill();
+  let priceText = rate;
+  ctx.font='bold 12px Arial';
+  let tw = ctx.measureText(priceText).width + 14;
+  let boxX = 2;
+  let boxY = lastY2 - 11;
+  if(boxY<0) boxY=0; if(boxY>c.height-22) boxY=c.height-22;
+  ctx.fillStyle=col;
+  ctx.fillRect(boxX, boxY, tw, 22);
+  ctx.fillStyle='white';
+  ctx.fillText(priceText, boxX+7, boxY+15);
+  ctx.strokeStyle=col; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(boxX+tw, boxY+11); ctx.lineTo(lastX,lastY2); ctx.stroke();
+  ctx.setLineDash([]);
+  let r=document.getElementById('rateText'); r.innerText=rate; r.style.color=col;
+}
+initWave(); updateBalance(); drawChart();
+setInterval(drawChart, 250);
+</script>
+</body>
+</html>
